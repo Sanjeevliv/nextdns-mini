@@ -9,8 +9,6 @@ import (
 func main() {
 	msg := new(dns.Msg)
 	msg.SetQuestion("example.com.", dns.TypeA)
-
-	// client := new(dns.Client)
 	response, err := dnsQuery("1.1.1.1:53", msg)
 	if err != nil {
 		fmt.Println("DNS query failed:", err)
@@ -26,6 +24,7 @@ func dnsQuery(addr string, req *dns.Msg) (*dns.Msg, error) {
 		return nil, err
 	}
 	if resp.Truncated {
+		println("UDP query truncated, trying over TCP...")
 		tcpClient := &dns.Client{Net: "tcp"}
 		tcpResp, _, err := tcpClient.Exchange(req, addr)
 		if err != nil {
