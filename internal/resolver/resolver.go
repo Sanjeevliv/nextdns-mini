@@ -1,6 +1,7 @@
 package resolver
 
 import (
+	"context"
 	"time"
 
 	"github.com/miekg/dns"
@@ -39,13 +40,13 @@ func New(cfg Config) *UpstreamResolver {
 	}
 }
 
-func (r *UpstreamResolver) dnsQuery(addr string, req *dns.Msg) (*dns.Msg, error) {
-	resp, _, err := r.udpClient.Exchange(req, addr)
+func (r *UpstreamResolver) dnsQuery(ctx context.Context, addr string, req *dns.Msg) (*dns.Msg, error) {
+	resp, _, err := r.udpClient.ExchangeContext(ctx, req, addr)
 	if err != nil {
 		return nil, err
 	}
 	if resp.Truncated {
-		resp, _, err = r.tcpClient.Exchange(req, addr)
+		resp, _, err = r.tcpClient.ExchangeContext(ctx, req, addr)
 		if err != nil {
 			return nil, err
 		}
@@ -53,6 +54,24 @@ func (r *UpstreamResolver) dnsQuery(addr string, req *dns.Msg) (*dns.Msg, error)
 	return resp, nil
 }
 
-func (r *UpstreamResolver) Resolve(req *dns.Msg) (*dns.Msg, error) {
-	return r.dnsQuery(r.upstreams[0], req)
+func (r *UpstreamResolver) Resolve(ctx context.Context, req *dns.Msg) (*dns.Msg, error) {
+	requestCtx, cancel := context.WithTimeout(ctx, r.timeout)
+	defer cancel()
+
+	var (
+		lastResp *dns.Msg
+		lastErr  error
+	)
+	for _, addr := range r.upstreams {
+		resp, err := r.dnsQuery(requestCtx, addr, req)
+		if err == nil && resp.Rcode != dns.RcodeServerFailure {
+			return resp, nil
+		}
+		lastResp, lastErr = resp, err
+	}
+
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return lastResp, nil
 }
