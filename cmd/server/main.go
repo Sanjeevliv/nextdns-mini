@@ -9,27 +9,29 @@ import (
 func main() {
 	msg := new(dns.Msg)
 	msg.SetQuestion("example.com.", dns.TypeA)
-	client := new(dns.Client)
-	response, _, err := client.Exchange(msg, "1.1.1.1:53")
+
+	// client := new(dns.Client)
+	response, err := dnsQuery("1.1.1.1:53", msg)
 	if err != nil {
 		fmt.Println("DNS query failed:", err)
 		return
 	}
-	// fmt.Printf("Rcode: %d\n", response.Rcode)
-
-	// switch response.Rcode {
-	// case dns.RcodeSuccess:
-	// 	fmt.Println("Status: NOERROR")
-	// case dns.RcodeNameError:
-	// 	fmt.Println("Status: NXDOMAIN")
-	// case dns.RcodeServerFailure:
-	// 	fmt.Println("Status: SERVFAIL")
-	// }
-
-	// for _, rr := range response.Answer {
-	// 	fmt.Println("Answer:", rr)
-	// 	fmt.Println("TTL:", rr.Header().Ttl, "seconds")
-	// }
 	fmt.Println(response)
+}
 
+func dnsQuery(addr string, req *dns.Msg) (*dns.Msg, error) {
+	udpClient := new(dns.Client)
+	resp, _, err := udpClient.Exchange(req, addr)
+	if err != nil {
+		return nil, err
+	}
+	if resp.Truncated {
+		tcpClient := &dns.Client{Net: "tcp"}
+		tcpResp, _, err := tcpClient.Exchange(req, addr)
+		if err != nil {
+			return nil, err
+		}
+		return tcpResp, nil
+	}
+	return resp, nil
 }
