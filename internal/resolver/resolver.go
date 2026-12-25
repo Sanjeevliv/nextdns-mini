@@ -8,17 +8,15 @@ import (
 )
 
 type Config struct {
-	Upstreams  []string
-	Timeout    time.Duration
-	HedgeDelay time.Duration
+	Upstreams []string
+	Timeout   time.Duration
 }
 
 type UpstreamResolver struct {
-	upstreams  []string
-	timeout    time.Duration
-	hedgeDelay time.Duration
-	udpClient  *dns.Client
-	tcpClient  *dns.Client
+	upstreams []string
+	timeout   time.Duration
+	udpClient *dns.Client
+	tcpClient *dns.Client
 }
 
 func New(cfg Config) *UpstreamResolver {
@@ -28,15 +26,11 @@ func New(cfg Config) *UpstreamResolver {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 2 * time.Second
 	}
-	if cfg.HedgeDelay <= 0 {
-		cfg.HedgeDelay = 150 * time.Millisecond
-	}
 	return &UpstreamResolver{
-		upstreams:  append([]string(nil), cfg.Upstreams...),
-		timeout:    cfg.Timeout,
-		hedgeDelay: cfg.HedgeDelay,
-		udpClient:  &dns.Client{},
-		tcpClient:  &dns.Client{Net: "tcp"},
+		upstreams: cfg.Upstreams,
+		timeout:   cfg.Timeout,
+		udpClient: &dns.Client{},
+		tcpClient: &dns.Client{Net: "tcp"},
 	}
 }
 
